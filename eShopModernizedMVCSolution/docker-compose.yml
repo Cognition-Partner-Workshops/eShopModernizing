@@ -1,0 +1,23 @@
+services:
+  eshop-catalog:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - UseMockData=${USE_MOCK_DATA:-true}
+      - UseCustomizationData=${USE_CUSTOMIZATION_DATA:-false}
+      - ConnectionStrings__CatalogDBContext=Server=sqldata;Database=Microsoft.eShopOnContainers.Services.CatalogDb;User Id=sa;Password=${SA_PASSWORD:-Pass@word123};TrustServerCertificate=True;MultipleActiveResultSets=True;
+
+  sqldata:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles:
+      - sql
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${SA_PASSWORD:-Pass@word123}
+    ports:
+      - "1433:1433"

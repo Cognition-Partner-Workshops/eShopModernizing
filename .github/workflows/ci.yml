@@ -39,3 +39,34 @@ jobs:
 
       - name: Run tests
         run: dotnet test eShopLegacyMVCSolution/tests/eShopLegacyMVC.Tests/eShopLegacyMVC.Tests.csproj --configuration Release --no-build --verbosity normal
+
+  build-test-container-linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build and test Modernized .NET 8 MVC (55 tests)
+        run: dotnet test eShopModernizedMVCSolution/eShopModernizedMVC.sln --configuration Release --verbosity normal
+
+      - name: Build Linux Docker image
+        run: docker build -t eshop-catalog-net8:ci eShopModernizedMVCSolution
+
+      - name: Run live Linux container parity verification
+        run: |
+          docker run -d --name eshop-ci -p 8080:8080 eshop-catalog-net8:ci
+          trap 'docker logs eshop-ci; docker rm -f eshop-ci' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          bash eShopModernizedMVCSolution/scripts/verify-parity.sh http://localhost:8080
+
